@@ -1,0 +1,82 @@
+ZYLKERFIT HOSPITALS — CATALOG NAME MAPPING GUIDE
+==================================================
+This document helps the agent match names written by doctors in prescriptions
+to the exact names in the CRM catalog. Always search using the EXACT NAME column.
+
+When a doctor writes any of the COMMON ALIASES, search the catalog using the
+corresponding EXACT NAME. The exact names are what exist in the CRM.
+
+
+== LAB TESTS ==
+
+EXACT NAME (search this)                | COMMON ALIASES / ABBREVIATIONS
+----------------------------------------|--------------------------------------------------
+HbA1c                                   | Glycated Hemoglobin, A1c, HBA1C
+Fasting Blood Sugar (FBS)               | FBS, Fasting Sugar, Fasting Glucose
+Postprandial Blood Sugar (PPBS/PP)      | PPBS, PP Sugar, Post Meal Sugar, 2hr Post Glucose
+Random Blood Sugar                      | RBS, Random Glucose, Blood Sugar Random
+Urine Microalbumin                      | Microalbumin (urine), Spot Microalbumin
+Lipid Profile                           | Lipids, Cholesterol Panel, Fasting Lipids
+Serum Electrolytes                      | Electrolytes, Na/K/Cl, Sodium Potassium
+RFT                                     | Renal Function Test, Kidney Function, KFT, RFT panel
+Serum Creatinine                        | Creatinine, S.Creatinine
+CBC (Complete Blood Count)              | Full Blood Count, FBC, Blood Count, Haemogram
+Blood Group and Rh Factor               | Blood Group, ABO Rh, Blood Typing, Blood Group & Rh
+Thyroid Function Test (TSH)             | TSH, Thyroid Profile, T3 T4 TSH
+LFT                                     | Liver Function Test, Liver Panel, LFT panel
+CEA                                     | CEA (Carcinoembryonic Antigen), Carcinoembryonic Antigen
+CA-125                                  | CA125, Ovarian Marker
+CA 19-9                                 | CA19-9, Pancreatic Marker
+CA 15-3                                 | CA15-3, Breast Tumor Marker
+PSA                                     | Prostate Specific Antigen, Total PSA
+AFP                                     | Alpha Fetoprotein
+LDH                                     | Lactate Dehydrogenase
+
+
+== RADIOLOGY SERVICES ==
+
+EXACT NAME (search this)                | COMMON ALIASES / ABBREVIATIONS
+----------------------------------------|--------------------------------------------------
+Abdominal Ultrasound                    | USG Abdomen, Whole Abdomen Ultrasound, Abdomen USG
+2D Echocardiography                     | Echo, Echocardiogram, 2D Echo, Resting Echo
+TMT (Treadmill Test)                    | Stress Test, Treadmill Test, Exercise ECG, TMT
+Chest X-Ray                             | CXR, X-Ray Chest, PA Chest
+Dating Scan                             | Obstetric Ultrasound, OB Scan, First Trimester Scan
+NT Scan (Nuchal Translucency)           | NT Scan, Nuchal Scan, Nuchal Translucency
+Mammography                             | Mammogram, Breast X-Ray
+CT Abdomen                              | CECT Abdomen, CT Abdomen and Pelvis, CECT Abdomen and Pelvis
+ECG                                     | EKG, Electrocardiogram, 12-Lead ECG
+MRI Brain                               | Brain MRI, MRI Head
+HRCT Chest                              | High Resolution CT Chest, HRCT Thorax
+PET-CT Scan                             | PET CT, PET Scan
+
+
+== IMPORTANT RULES FOR THE AGENT ==
+
+1. USE CONTAINS SEARCH: The CRM catalog search uses Name:contains — pass the trimmed
+   test/service name and the search will find it even with minor whitespace differences.
+   Always trim leading/trailing spaces from the name before searching.
+
+2. IF SEARCH RETURNS EMPTY: The test/service name from the prescription does not match
+   any catalog record exactly. Try the EXACT NAME from this mapping guide.
+   If still not found, report "Not found in catalog: {name}" and skip — do not guess.
+
+3. MULTIPLE CATALOG RECORDS WITH SAME NAME: Should not occur after cleanup, but if
+   the search returns more than one result, use the first record (data[0]).
+
+4. ABBREVIATIONS: Doctors commonly abbreviate. Always check this guide before
+   concluding a test is not in the catalog.
+   Examples:
+   - Doctor writes "Echo" → search "2D Echocardiography"
+   - Doctor writes "Stress Test" → search "TMT (Treadmill Test)"
+   - Doctor writes "LFT" → search "LFT" (already the exact name)
+   - Doctor writes "RFT" → search "RFT" (already the exact name)
+   - Doctor writes "Whole Abdomen Ultrasound" → search "Abdominal Ultrasound"
+   - Doctor writes "CECT Abdomen" → search "CT Abdomen"
+   - Doctor writes "NT Scan" → search "NT Scan (Nuchal Translucency)"
+
+5. MEDICATIONS: Before creating a pharmacy order, call searchProducts with
+   criteria=(Product_Name:contains:{medicationName}) to get the product ID.
+   If no product is found, skip that medication and report it as not found.
+   Use the medication name as written by the doctor in Subject and Description.
+==================================================

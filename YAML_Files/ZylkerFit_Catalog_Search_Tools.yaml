@@ -1,0 +1,129 @@
+openapi: 3.0.0
+info:
+  title: ZylkerFit Catalog Search Tools
+  version: "2.0.0"
+  description: >
+    Tools to list all records from Lab Tests, Radiology Services, and Products
+    catalog modules in ZylkerFit CRM (India DC).
+    These endpoints do not require Search Layout configuration.
+
+servers:
+  - url: https://www.zohoapis.in
+
+security:
+  - OAuthToken: ["ZohoCRM.modules.ALL"]
+
+paths:
+
+  # ── LAB TESTS CATALOG ─────────────────────────────────────────────────────
+  /crm/v8/Lab_Tests:
+    get:
+      summary: List Lab Tests Catalog
+      description: >
+        Returns all records from the Lab_Tests catalog.
+        After receiving the response, scan data[] to find the record whose
+        Name matches (or contains) the test name from the prescription.
+        Use the matched record's id as labTestId.
+        Example: if the prescription says "HbA1c (fasting)", look for a record
+        whose Name contains "HbA1c" and use its id.
+      operationId: searchLabCatalog
+      parameters:
+        - name: fields
+          in: query
+          required: true
+          description: Always pass "id,Name,Cost"
+          schema:
+            type: string
+            default: "id,Name,Cost"
+        - name: per_page
+          in: query
+          required: false
+          description: Number of records to return. Default 200 (max).
+          schema:
+            type: integer
+            default: 200
+      responses:
+        '200':
+          description: >
+            All lab test catalog records. Scan data[] to find the one matching
+            the test name from the prescription. Use data[i].id as labTestId.
+
+  # ── RADIOLOGY SERVICES CATALOG ────────────────────────────────────────────
+  /crm/v8/Radiology_services:
+    get:
+      summary: List Radiology Services Catalog
+      description: >
+        Returns all records from the Radiology_services catalog.
+        After receiving the response, scan data[] to find the record whose
+        Name matches (or contains) the investigation name from the prescription.
+        Use the matched record's id as radServiceId.
+        Example: if the prescription says "Abdominal ultrasound", look for a
+        record whose Name contains "Abdominal" and use its id.
+      operationId: searchRadiologyCatalog
+      parameters:
+        - name: fields
+          in: query
+          required: true
+          description: Always pass "id,Name,Cost"
+          schema:
+            type: string
+            default: "id,Name,Cost"
+        - name: per_page
+          in: query
+          required: false
+          description: Number of records to return. Default 200 (max).
+          schema:
+            type: integer
+            default: 200
+      responses:
+        '200':
+          description: >
+            All radiology service catalog records. Scan data[] to find the one
+            matching the investigation name. Use data[i].id as radServiceId.
+
+  # ── PRODUCTS CATALOG ──────────────────────────────────────────────────────
+  /crm/v8/Products:
+    get:
+      summary: List Products Catalog
+      description: >
+        Returns all records from the Products catalog (medications).
+        After receiving the response, scan data[] to find the record whose
+        Product_Name matches (or contains) the medication name from the
+        prescription. Use the matched record's id as productId and
+        Unit_Price as unitPrice.
+        Example: if the prescription says "Metformin 500mg", look for a record
+        whose Product_Name contains "Metformin" and use its id and Unit_Price.
+        If no match is found, skip the pharmacy order for that medication.
+      operationId: searchProducts
+      parameters:
+        - name: fields
+          in: query
+          required: true
+          description: Always pass "id,Product_Name,Unit_Price"
+          schema:
+            type: string
+            default: "id,Product_Name,Unit_Price"
+        - name: per_page
+          in: query
+          required: false
+          description: Number of records to return. Default 200 (max).
+          schema:
+            type: integer
+            default: 200
+      responses:
+        '200':
+          description: >
+            All product catalog records. Scan data[] to find the one matching
+            the medication name. Use data[i].id as productId and
+            data[i].Unit_Price as unitPrice.
+
+components:
+  securitySchemes:
+    OAuthToken:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: https://accounts.zoho.in/oauth/v2/auth
+          tokenUrl: https://accounts.zoho.in/oauth/v2/token
+          scopes:
+            ZohoCRM.modules.ALL: Full read and write access to all CRM modules

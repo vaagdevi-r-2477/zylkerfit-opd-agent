@@ -1,0 +1,185 @@
+ZylkerFit CRM Module Structure
+Knowledge Base for ZylkerFit Prescription Agent
+================================================
+
+This document describes every CRM module and field the agent uses
+when processing prescriptions. Refer to this for exact API names,
+field names, and data formats.
+
+
+MODULE: Deals  (Consultations)
+-------------------------------
+API Name   : Deals
+Purpose    : Each record is a patient consultation session.
+Key fields :
+  Contact_Name         Lookup to Contacts (patient). Extract .id as patientId.
+  Doctor_name          Lookup to the treating doctor.
+  Prescription_Notes   Multi-line text field containing the doctor's free-text
+                       prescription. This is the PRIMARY input for the agent.
+                       Parse this field to extract medications, lab tests,
+                       radiology investigations, and follow-up details.
+
+How to use : Call getConsultation(consultationId)
+             → get data[0].Contact_Name.id  (patientId)
+             → get data[0].Prescription_Notes  (prescription text)
+
+
+MODULE: Contacts  (Patients)
+------------------------------
+API Name   : Contacts
+Purpose    : Patient master records.
+Key fields :
+  First_Name           Patient's first name
+  Last_Name            Patient's last name
+  Email                Patient's email address
+
+How to use : Call getPatientDetails(patientId)
+             → build full name as "First_Name Last_Name"
+
+
+MODULE: Lab_Tests  (Catalog)
+------------------------------
+API Name   : Lab_Tests
+Purpose    : Master list of available lab tests with pricing.
+Key fields :
+  Name                 Test name in CRM catalog
+  Cost                 Test price in INR
+
+Search     : Use criteria=(Name:contains:{testName}) — always :contains:, not :equals:
+             This handles minor whitespace or capitalisation differences.
+
+Known records:
+  Name                                  ID
+  HbA1c                                 1321216000000563211
+  Fasting Blood Sugar (FBS)             1321216000000563212
+  Postprandial Blood Sugar (PPBS/PP)    1321216000000563213
+  Lipid Profile                         1321216000000674008
+
+How to use : Call searchLabCatalog(criteria=(Name:contains:{testName}))
+             → get data[0].id as labTestId
+
+
+MODULE: Radiology_services  (Catalog)
+---------------------------------------
+API Name   : Radiology_services
+Purpose    : Master list of radiology services with pricing.
+Key fields :
+  Name                 Service name in CRM catalog
+  Cost                 Service price in INR
+
+Search     : Use criteria=(Name:contains:{investigationName}) — always :contains:
+
+Known records:
+  Name                        ID
+  Abdominal Ultrasound        1321216000000558051
+  2D Echocardiography         (search to get ID)
+  TMT (Treadmill Test)        (search to get ID)
+  NT Scan (Nuchal Translucency) (search to get ID)
+  Dating Scan                 (search to get ID)
+  CT Abdomen                  (search to get ID)
+
+How to use : Call searchRadiologyCatalog(criteria=(Name:contains:{investigationName}))
+             → get data[0].id as radServiceId
+
+
+MODULE: Products  (Medications Catalog)
+-----------------------------------------
+API Name   : Products
+Purpose    : Master list of medications available at the pharmacy.
+Key fields :
+  Product_Name         Medication name (use for searching)
+  Unit_Price           Price per unit
+
+Search     : Use criteria=(Product_Name:contains:{medicationName}) — always :contains:
+
+How to use : Call searchProducts(criteria=(Product_Name:contains:{medicationName}))
+             → get data[0].id as productId
+             → get data[0].Unit_Price as unitPrice
+             If no result, skip creating the pharmacy order for that medication.
+
+
+MODULE: Patient_X_Lab_Tests  (Linking)
+----------------------------------------
+API Name   : Patient_X_Lab_Tests
+Purpose    : Links patients to their ordered lab tests. One record per test per patient.
+Key fields for creation:
+  Name                        Set to the lab test name
+  Associated_Patients         Lookup to Contacts — {"id": "patientId"}
+  Related_Lab_Tests           Lookup to Lab_Tests catalog — {"id": "labTestId"}
+  Patient_For_CF_needs_only   Lookup to Contacts — SAME id as Associated_Patients
+                              (Required for billing automation)
+  Lab_test_cost               Auto-set by CRM automation — do NOT set manually
+
+Duplicate check : Search criteria=(Patient_For_CF_needs_only:equals:{patientId})
+                  Skip if any result Name matches the test name.
+
+IMPORTANT: Patient_For_CF_needs_only uses uppercase 'F' (For).
+
+
+MODULE: Patients_X_Radioogy  (Linking)
+----------------------------------------
+API Name   : Patients_X_Radioogy
+NOTE       : The module name has an intentional typo ("Radioogy") — use exactly as written.
+Purpose    : Links patients to their ordered radiology services.
+Key fields for creation:
+  Name                        Set to the radiology service name
+  Associated_Patients         Lookup to Contacts — {"id": "patientId"}
+  Related_Radiology_Services  Lookup to Radiology_services catalog — {"id": "radServiceId"}
+  Patient_for_CF_needs_only   Lookup to Contacts — SAME id as Associated_Patients
+                              (Required for billing automation)
+  Radiology_service_cost      Auto-set by CRM automation — do NOT set manually
+
+Duplicate check : Search criteria=(Patient_for_CF_needs_only:equals:{patientId})
+                  Skip if any result Name matches the service name.
+
+IMPORTANT: Patient_for_CF_needs_only uses lowercase 'f' (for) — different from the lab module.
+
+
+MODULE: Invoices  (Pharmacy Orders)
+--------------------------------------
+API Name   : Invoices
+Purpose    : Pharmacy/medication orders are stored as Invoices.
+Key fields for creation:
+  Subject              "Pharmacy order - {medicationName} - {patientFullName}"
+  Contact_Name         Lookup to Contacts — {"id": "patientId"}
+  Description          Medication details, e.g. "Metformin 500mg | 1-0-1 | 30 days | After food"
+  Invoiced_Items       Array of line items. Include one item per medication:
+                         Product_Name: {"id": "{productId}"}  (from searchProducts)
+                         Quantity: 1
+                         Unit_Price: {unitPrice}  (from searchProducts)
+
+Duplicate check : Search criteria=(Contact_Name:equals:{patientId})
+                  Skip if any result Subject contains the medication name.
+
+
+MODULE: Appointment_slots  (Appointments)
+-------------------------------------------
+API Name   : Appointment_slots
+Purpose    : Scheduled patient appointments.
+Key fields for creation:
+  Name                 "Follow-up - {YYYY-MM-DD} {startTime}"
+                       Example: "Follow-up - 2026-07-07 10:00 AM"
+  Patient              Lookup to Contacts — {"id": "patientId"}
+  Appointment_status   Always "Scheduled"
+  Cost                 Always 900
+  Appointment_Date     Date in YYYY-MM-DD format
+  Appointment_Time     Start time only, e.g. "10:00 AM"
+  Source               Always "Via Agent"
+
+Duplicate check : Search criteria=(Patient:equals:{patientId})
+                  Skip if any result Name contains the appointmentDate string.
+
+
+LOOKUP FIELD FORMAT
+--------------------
+ALL lookup fields in Zoho CRM API require this exact format:
+  {"id": "recordId"}
+Example:
+  "Patient": {"id": "1321216000000575054"}
+NEVER pass a plain string for a lookup field.
+
+
+VAAGDEVI RAVISHANKAR  (POC test patient)
+------------------------------------------
+Contact ID       : 1321216000000575054
+Consultation ID  : 1321216000000583001

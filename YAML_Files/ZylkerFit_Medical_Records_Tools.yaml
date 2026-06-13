@@ -1,0 +1,386 @@
+openapi: 3.0.0
+info:
+  title: ZylkerFit Medical Records Tools
+  version: "1.0.0"
+  description: >
+    API tools for processing prescriptions in ZylkerFit CRM (India DC).
+    Covers: getting consultation/patient data, searching lab and radiology
+    catalogs, duplicate checks, and creating records in 4 modules.
+
+servers:
+  - url: https://www.zohoapis.in
+
+security:
+  - OAuthToken: ["ZohoCRM.modules.ALL"]
+
+paths:
+
+  # ── GET CONSULTATION ──────────────────────────────────────────────────────
+  /crm/v8/Deals/{record_id}:
+    get:
+      summary: Get Consultation
+      description: >
+        Retrieves a Consultation (Deals) record by ID.
+        From the response extract:
+        - data[0].Contact_Name.id as patientId (used in every subsequent call)
+        - data[0].Prescription_Notes as the full prescription text (free prose written by the doctor)
+        - data[0].Doctor_name as the doctor name if present.
+        The Prescription_Notes field contains all prescription details: medications,
+        lab tests, radiology investigations, and follow-up appointment information.
+        Parse this field carefully to extract each item before proceeding.
+      operationId: getConsultation
+      parameters:
+        - name: record_id
+          in: path
+          required: true
+          description: The Consultation (Deals) record ID provided by the user.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Consultation record with patient and doctor details.
+        '404':
+          description: Consultation not found.
+
+  # ── GET PATIENT DETAILS ───────────────────────────────────────────────────
+  /crm/v8/Contacts/{record_id}:
+    get:
+      summary: Get Patient Details
+      description: >
+        Retrieves a patient's Contact record by ID.
+        Extract First_Name and Last_Name to build the full name used in
+        Invoice subjects — format as "FirstName LastName".
+        Also extract Email for sending the prescription email.
+      operationId: getPatientDetails
+      parameters:
+        - name: record_id
+          in: path
+          required: true
+          description: The patient's Contact record ID (patientId from getConsultation).
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Contact record with First_Name and Last_Name.
+
+  # ── PATIENT_X_LAB_TESTS: CHECK + CREATE ───────────────────────────────────
+  /crm/v8/Patient_X_Lab_Tests/search:
+    get:
+      summary: Check Existing Lab Test Records
+      description: >
+        Checks whether a lab test record already exists for this patient.
+        Use criteria (Patient_For_CF_needs_only:equals:{patientId}).
+        If the response contains a record whose Name equals the test name, skip creation.
+      operationId: checkExistingLabRecords
+      parameters:
+        - name: criteria
+          in: query
+          required: true
+          description: >
+            Example: (Patient_For_CF_needs_only:equals:1321216000000572822)
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Existing lab test records for this patient.
+
+  /crm/v8/Patient_X_Lab_Tests:
+    post:
+      summary: Create Patient Lab Test Record
+      description: >-
+        Creates a record in Patient_X_Lab_Tests linking a patient to a lab test.
+        Lookup fields must be objects with "id" key.
+        An automation will fire automatically after creation to copy the cost
+        from the catalog — you do not need to set the cost manually.
+      operationId: createPatientLabTest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - Associated_Patients
+                      - Related_Lab_Tests
+                    properties:
+                      Associated_Patients:
+                        type: object
+                        description: 'Lookup to patient Contact.'
+                        properties:
+                          id:
+                            type: string
+                      Related_Lab_Tests:
+                        type: object
+                        description: 'Lookup to Lab_Tests catalog record. Use id from searchLabCatalog.'
+                        properties:
+                          id:
+                            type: string
+                      Patient_For_CF_needs_only:
+                        type: object
+                        description: 'Optional lookup to patient Contact (same as Associated_Patients).'
+                        properties:
+                          id:
+                            type: string
+      responses:
+        '201':
+          description: Lab test record created successfully.
+
+  # ── PATIENTS_X_RADIOOGY: CHECK + CREATE ───────────────────────────────────
+  /crm/v8/Patients_X_Radioogy/search:
+    get:
+      summary: Check Existing Radiology Records
+      description: >
+        Checks whether a radiology record already exists for this patient.
+        Use criteria (Patient_for_CF_needs_only:equals:{patientId}).
+        NOTE: field name uses lowercase 'f' — Patient_for_CF_needs_only.
+        If the response contains a record whose Name equals the service name, skip creation.
+      operationId: checkExistingRadiologyRecords
+      parameters:
+        - name: criteria
+          in: query
+          required: true
+          description: >
+            Example: (Patient_for_CF_needs_only:equals:1321216000000572822)
+            Note lowercase 'f' in field name.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Existing radiology records for this patient.
+
+  /crm/v8/Patients_X_Radioogy:
+    post:
+      summary: Create Patient Radiology Record
+      description: >-
+        Creates a record in Patients_X_Radioogy (note intentional typo in module name)
+        linking a patient to a radiology service.
+        Lookup fields must be {"id": "recordId"}.
+        An automation fires automatically to copy cost from the catalog.
+      operationId: createPatientRadiologyRecord
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - Associated_Patients
+                      - Related_Radiology_Services
+                    properties:
+                      Associated_Patients:
+                        type: object
+                        description: 'Lookup to patient Contact.'
+                        properties:
+                          id:
+                            type: string
+                      Related_Radiology_Services:
+                        type: object
+                        description: 'Lookup to Radiology_services catalog record. Use id from searchRadiologyCatalog.'
+                        properties:
+                          id:
+                            type: string
+                      Patient_for_CF_needs_only:
+                        type: object
+                        description: 'Optional lookup to patient Contact (lowercase f).'
+                        properties:
+                          id:
+                            type: string
+      responses:
+        '201':
+          description: Radiology record created successfully.
+
+  # ── INVOICES (PHARMACY): CHECK + CREATE ─────────────────────────────────────────────────
+  /crm/v8/Invoices/search:
+    get:
+      summary: Check Existing Pharmacy Orders
+      description: >
+        Checks whether a pharmacy invoice already exists for this patient.
+        Use criteria (Contact_Name:equals:{patientId}).
+        If any result's Subject field contains the medication name, skip creation.
+      operationId: checkExistingPharmacyOrders
+      parameters:
+        - name: criteria
+          in: query
+          required: true
+          description: >
+            Example: (Contact_Name:equals:1321216000000572822)
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Existing invoices for this patient.
+
+  /crm/v8/Invoices:
+    post:
+      summary: Create Pharmacy Order
+      description: >
+        Creates a SINGLE Invoice record containing ALL prescribed medications as
+        separate line items in Invoiced_Items. Do NOT call this once per medication —
+        collect all medication productIds first, then call this ONCE with all of them
+        as separate entries in the Invoiced_Items array.
+        Subject format: "Pharmacy order - {patientFullName}".
+        Contact_Name must be a lookup object {"id": "patientId"}.
+        Invoice_Date must be today's date in YYYY-MM-DD format.
+      operationId: createPharmacyOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - Subject
+                      - Contact_Name
+                      - Invoice_Date
+                    properties:
+                      Subject:
+                        type: string
+                        description: >
+                          "Pharmacy order - {medicationName} - {patientFullName}"
+                          Example: "Pharmacy order - Glycomet SR 500mg - Sunita Agarwal"
+                      Contact_Name:
+                        type: object
+                        description: 'Lookup to patient Contact.'
+                        properties:
+                          id:
+                            type: string
+                      Invoice_Date:
+                        type: string
+                        description: >
+                          Date of the invoice in YYYY-MM-DD format.
+                          Always use today's date.
+                          Example: "2026-06-08"
+                      Description:
+                        type: string
+                        description: >
+                          Medication details.
+                          Example: "Glycomet SR 500mg | Duration: 30 days | After food"
+                      Invoiced_Items:
+                        type: array
+                        description: 'Required line items. Include one item.'
+                        items:
+                          type: object
+                          properties:
+                            Product_Name:
+                              type: object
+                              description: 'Lookup to an active Product record.'
+                              properties:
+                                id:
+                                  type: string
+                            Quantity:
+                              type: number
+                            Unit_Price:
+                              type: number
+      responses:
+        '201':
+          description: Pharmacy order created successfully.
+
+  # ── APPOINTMENT_SLOTS: CHECK + CREATE ─────────────────────────────────────
+  /crm/v8/Appointment_slots/search:
+    get:
+      summary: Check Existing Appointments
+      description: >
+        Checks whether a follow-up appointment already exists for this patient.
+        Use criteria (Patient:equals:{patientId}).
+        If any result's Name contains the appointmentDate string, skip creation.
+      operationId: checkExistingAppointments
+      parameters:
+        - name: criteria
+          in: query
+          required: true
+          description: >
+            Example: (Patient:equals:1321216000000572822)
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Existing appointments for this patient.
+
+  /crm/v8/Appointment_slots:
+    post:
+      summary: Book Follow-up Appointment
+      description: >
+        Creates a new Appointment_slots record for a follow-up visit.
+        Appointment_status must be "Scheduled". Cost is always 900. Source is "Via Agent".
+        Appointment_Date must be in YYYY-MM-DD format.
+        Appointment_Time should be the start time only, e.g. "10:00 AM".
+        Patient must be a lookup object {"id": "patientId"}.
+      operationId: bookFollowUpAppointment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - Name
+                      - Patient
+                      - Appointment_status
+                      - Cost
+                      - Appointment_Date
+                    properties:
+                      Name:
+                        type: string
+                        description: >
+                          "Follow-up - {YYYY-MM-DD} {startTime}"
+                          Example: "Follow-up - 2026-06-12 10:00 AM"
+                      Patient:
+                        type: object
+                        description: 'Lookup to patient Contact. Must be {"id": "patientId"}.'
+                        properties:
+                          id:
+                            type: string
+                      Appointment_status:
+                        type: string
+                        description: Always "Scheduled"
+                      Cost:
+                        type: number
+                        description: Always 900
+                      Appointment_Date:
+                        type: string
+                        description: Date in YYYY-MM-DD format, e.g. "2026-06-12"
+                      Appointment_Time:
+                        type: string
+                        description: Start time only, e.g. "10:00 AM"
+                      Source:
+                        type: string
+                        description: Always "Via Agent"
+      responses:
+        '201':
+          description: Appointment created successfully.
+
+
+components:
+  securitySchemes:
+    OAuthToken:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: https://accounts.zoho.in/oauth/v2/auth
+          tokenUrl: https://accounts.zoho.in/oauth/v2/token
+          scopes:
+            ZohoCRM.modules.ALL: Full read and write access to all CRM modules

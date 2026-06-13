@@ -1,0 +1,112 @@
+<html><head>
+<meta http-equiv="Content-Type" content="text/html;charset=UTF-8">
+<meta content="width=device-width" name="viewport">
+<style>
+@media only screen and (max-width: 480px){}
+</style>
+</head><body><div style="font-family: Verdana,arial,Helvetica,sans-serif;"><div style="word-wrap: break-word; word-break: break-word">
+<meta http-equiv="Content-Type" content="text/html;charset=UTF-8">
+<meta content="width=device-width" name="viewport">
+<style>@media only screen and (max-width: 480px) {}</style>
+<div style="font-family: Verdana, arial, Helvetica, sans-serif"><div style="word-wrap: break-word; word-break: break-word">
+  <meta charset="utf-8">
+  
+  <style>body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: rgb(51, 51, 51); line-height: 1.4; margin: 0; padding: 20px }.prescription-box { max-width: 800px; margin: auto; border: 1px solid rgb(224, 224, 224); padding: 30px; background: rgb(255, 255, 255) }.header-table, .meta-table, .medication-table, .lab-table, .radiology-table { width: 100%; border-collapse: collapse; margin-bottom: 20px }.header-left { width: 60%; vertical-align: top }.header-right { width: 40%; text-align: right; vertical-align: top; font-size: 13px; color: rgb(102, 102, 102) }.clinic-name { font-size: 24px; font-weight: bold; color: rgb(0, 86, 179); margin: 0 0 5px 0 }.doctor-name { font-size: 16px; font-weight: bold; margin: 0 0 5px 0 }.divider { border-top: 2px solid rgb(0, 86, 179); margin: 15px 0 }.meta-cell { width: 50%; padding: 5px 0; font-size: 14px }.rx-symbol { font-size: 32px; font-weight: bold; color: rgb(0, 86, 179); margin: 15px 0 10px 0; font-family: serif }.medication-table th, .lab-table th, .radiology-table th { background-color: rgb(248, 249, 250); text-align: left; padding: 10px; border-bottom: 2px solid rgb(222, 226, 230); font-size: 14px }.medication-table td, .lab-table td, .radiology-table td { padding: 12px 10px; border-bottom: 1px solid rgb(238, 238, 238); font-size: 14px; vertical-align: top }.section-heading { font-size: 15px; font-weight: bold; color: rgb(0, 86, 179); margin: 24px 0 8px 0; border-bottom: 1px solid rgb(0, 86, 179); padding-bottom: 4px }.followup-box { background: rgb(255, 248, 225); border-left: 4px solid rgb(245, 166, 35); padding: 14px 18px; margin: 20px 0; font-size: 14px }.followup-box p { margin: 5px 0 }.footer-table { width: 100%; margin-top: 60px }.signature-space { border-top: 1px solid rgb(51, 51, 51); text-align: center; width: 200px; float: right; font-size: 13px; padding-top: 5px }</style>
+
+<div class="prescription-box">
+    
+    <table class="header-table">
+      <tbody><tr>
+        <td class="header-left">
+          <div class="clinic-name">ZylkerFit Hospitals</div>
+          <div class="doctor-name">${Lookup:Consulting Doctor.Doctor Name}</div>
+          <span style="font-size: 10.8333px">${Lookup:Consulting Doctor.Department}</span></td>
+        <td class="header-right">
+          Phone: +1 (555) 019-2834<br>
+          Email: contact@zylkerfithospitals.com<br>
+          Web: ://zylkerfithospitals.com
+        </td>
+      </tr>
+    </tbody></table>
+
+    <div class="divider"></div>
+
+    <table class="meta-table">
+      <tbody><tr>
+        <td class="meta-cell"><strong>Patient Name:</strong>&nbsp;${Consultations.Registered Patient Name}</td>
+        <td class="meta-cell" style="text-align: right"><strong>Date:</strong>&nbsp;${Consultations.Date of consulation}</td>
+      </tr><tr>
+        <td class="meta-cell"><strong>Age:</strong> ${Registered Patients.Age}&nbsp;<strong>Gender:</strong>&nbsp;${Registered Patients.Gender}</td>
+        <td class="meta-cell" style="text-align: right"><strong>Rx ID:</strong> #RC-${Registered Patients.Registered Patient Id}</td>
+      </tr></tbody></table>
+
+    <div class="rx-symbol">℞</div>
+
+    <!-- MEDICATIONS -->
+    <div class="section-heading">MEDICATIONS</div>
+    <table class="medication-table">
+      <thead>
+        <tr>
+          <th style="width: 45%">Medication &amp; Strength</th>
+          <th style="width: 20%">Dosage / Frequency</th>
+          <th style="width: 15%">Duration</th>
+          <th style="width: 20%">Instructions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td></td><td></td><td></td><td></td></tr>
+        <tr><td></td><td></td><td></td><td></td></tr>
+        <tr><td></td><td></td><td></td><td></td></tr>
+      </tbody>
+    </table>
+
+    <!-- LAB TESTS -->
+    <div class="section-heading">LAB TESTS</div>
+    <table class="lab-table">
+      <thead>
+        <tr>
+          <th style="width: 60%">Test Name</th>
+          <th style="width: 40%">Notes / Instructions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td></td><td></td></tr>
+        <tr><td></td><td></td></tr>
+        <tr><td></td><td></td></tr>
+      </tbody>
+    </table>
+
+    <!-- RADIOLOGY -->
+    <div class="section-heading">RADIOLOGY</div>
+    <table class="radiology-table">
+      <thead>
+        <tr>
+          <th style="width: 60%">Investigation</th>
+          <th style="width: 40%">Notes / Instructions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td></td><td></td></tr>
+        <tr><td></td><td></td></tr>
+      </tbody>
+    </table>
+
+    <!-- FOLLOW-UP APPOINTMENT -->
+    <div class="section-heading">FOLLOW-UP APPOINTMENT</div>
+    <div class="followup-box">
+      <p><strong>Date:</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <strong>Time:</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <strong>Doctor:</strong> ${Lookup:Consulting Doctor.Doctor Name}</p>
+      <p><strong>Notes:</strong> &nbsp;</p>
+    </div>
+
+    <table class="footer-table">
+      <tbody><tr>
+        <td style="font-size: 11px; color: rgb(136, 136, 136); vertical-align: bottom">
+          * Substitute allowed unless checked otherwise.<br>
+          * Valid for 30 days from date of issuance.
+        </td>
+        <td>
+          <div class="signature-space">${Lookup:Consulting Doctor.Doctor Name}</div>
+        </td>
+      </tr>
+    </tbody></table>
+  </div></div></div></div></div></body></html>

@@ -1,0 +1,373 @@
+==============================================================
+ZylkerFit Hospitals — Zia Agent Skill Functions
+4 Deluge functions for: Labs | Radiology | Pharmacy | Appointment
+==============================================================
+
+KNOWN RECORD IDs (Sunita Agarwal POC)
+--------------------------------------------------------------
+Contact ID         : 1321216000000572822
+Consultation ID    : 1321216000000593001
+Lab catalog IDs    :
+  HbA1c                                  → 1321216000000563211
+  Fasting Blood Sugar (FBS)              → 1321216000000563212
+  Postprandial Blood Sugar (PPBS/PP)     → 1321216000000563213
+Radiology catalog  :
+  Whole Abdomen Ultrasound               → 1321216000000558052
+Pharmacy Invoice   : 1321216000000592004
+--------------------------------------------------------------
+
+
+==============================================================
+SKILL 1 — Add_Lab_Test_For_Patient
+Create at: Setup → Developer Space → Functions → New Function
+Function type: Zia Agent Skill
+==============================================================
+
+string skill.Add_Lab_Test_For_Patient(string consultationId, string testName)
+{
+  // Step 1: Get patient from Consultation (Deals) record
+  consultation = zoho.crm.getRecordById("Deals", consultationId);
+  if(consultation == null)
+  {
+    return "Error: Consultation not found for ID " + consultationId;
+  }
+  patientMap = consultation.get("Contact_Name");
+  if(patientMap == null)
+  {
+    return "Error: No patient linked to consultation " + consultationId;
+  }
+  patientId = patientMap.get("id");
+
+  // Step 2: Find lab test in catalog by exact name
+  labSearchResult = zoho.crm.searchRecords("Lab_Tests", "(Name:equals:" + testName + ")");
+  if(labSearchResult == null || labSearchResult.size() == 0)
+  {
+    return "Error: Lab test not found in catalog: " + testName;
+  }
+  labRecord = labSearchResult.get(0);
+  labTestId = labRecord.get("id").toString();
+  labCost = labRecord.get("Cost");
+
+  // Step 3: Duplicate check — skip if this test already exists for this patient
+  existing = zoho.crm.searchRecords("Patient_X_Lab_Tests", "(Patient_For_CF_needs_only:equals:" + patientId + ")");
+  if(existing != null)
+  {
+    for each rec in existing
+    {
+      if(rec.get("Name") == testName)
+      {
+        return "Skipped (already exists): " + testName;
+      }
+    }
+  }
+
+  // Step 4: Create linking record in Patient_X_Lab_Tests
+  patientLookup = Map();
+  patientLookup.put("id", patientId);
+  labLookup = Map();
+  labLookup.put("id", labTestId);
+
+  linkMap = Map();
+  linkMap.put("Name", testName);
+  linkMap.put("Associated_Patients", patientLookup);
+  linkMap.put("Related_Lab_Tests", labLookup);
+  linkMap.put("Patient_For_CF_needs_only", patientLookup);
+  if(labCost != null)
+  {
+    linkMap.put("Lab_test_cost", labCost);
+  }
+
+  result = zoho.crm.createRecord("Patient_X_Lab_Tests", linkMap);
+  if(result == null)
+  {
+    return "Error: Failed to create lab test record for " + testName;
+  }
+  newId = result.get("id").toString();
+  return "Lab test added: " + testName + " | Record ID: " + newId;
+}
+
+
+==============================================================
+SKILL 2 — Add_Radiology_Service_For_Patient
+Create at: Setup → Developer Space → Functions → New Function
+Function type: Zia Agent Skill
+==============================================================
+
+string skill.Add_Radiology_Service_For_Patient(string consultationId, string serviceName)
+{
+  // Step 1: Get patient from Consultation (Deals) record
+  consultation = zoho.crm.getRecordById("Deals", consultationId);
+  if(consultation == null)
+  {
+    return "Error: Consultation not found for ID " + consultationId;
+  }
+  patientMap = consultation.get("Contact_Name");
+  if(patientMap == null)
+  {
+    return "Error: No patient linked to consultation " + consultationId;
+  }
+  patientId = patientMap.get("id");
+
+  // Step 2: Find radiology service in catalog by exact name
+  radSearchResult = zoho.crm.searchRecords("Radiology_services", "(Name:equals:" + serviceName + ")");
+  if(radSearchResult == null || radSearchResult.size() == 0)
+  {
+    return "Error: Radiology service not found in catalog: " + serviceName;
+  }
+  radRecord = radSearchResult.get(0);
+  radServiceId = radRecord.get("id").toString();
+  radCost = radRecord.get("Cost");
+
+  // Step 3: Duplicate check — skip if this service already exists for this patient
+  existingRad = zoho.crm.searchRecords("Patients_X_Radioogy", "(Patient_for_CF_needs_only:equals:" + patientId + ")");
+  if(existingRad != null)
+  {
+    for each rec in existingRad
+    {
+      if(rec.get("Name") == serviceName)
+      {
+        return "Skipped (already exists): " + serviceName;
+      }
+    }
+  }
+
+  // Step 4: Create linking record in Patients_X_Radioogy
+  patientLookup = Map();
+  patientLookup.put("id", patientId);
+  radLookup = Map();
+  radLookup.put("id", radServiceId);
+
+  linkMap = Map();
+  linkMap.put("Name", serviceName);
+  linkMap.put("Associated_Patients", patientLookup);
+  linkMap.put("Related_Radiology_Services", radLookup);
+  linkMap.put("Patient_for_CF_needs_only", patientLookup);
+  if(radCost != null)
+  {
+    linkMap.put("Radiology_service_cost", radCost);
+  }
+
+  result = zoho.crm.createRecord("Patients_X_Radioogy", linkMap);
+  if(result == null)
+  {
+    return "Error: Failed to create radiology record for " + serviceName;
+  }
+  newId = result.get("id").toString();
+  return "Radiology service added: " + serviceName + " | Record ID: " + newId;
+}
+
+
+==============================================================
+SKILL 3 — Create_Pharmacy_Order_For_Patient
+Create at: Setup → Developer Space → Functions → New Function
+Function type: Zia Agent Skill
+==============================================================
+
+string skill.Create_Pharmacy_Order_For_Patient(string consultationId, string medicationName, string durationDays)
+{
+  // Step 1: Get patient from Consultation (Deals) record
+  consultation = zoho.crm.getRecordById("Deals", consultationId);
+  if(consultation == null)
+  {
+    return "Error: Consultation not found for ID " + consultationId;
+  }
+  patientMap = consultation.get("Contact_Name");
+  if(patientMap == null)
+  {
+    return "Error: No patient linked to consultation " + consultationId;
+  }
+  patientId = patientMap.get("id");
+
+  // Step 2: Get patient name for the Invoice subject line
+  patientContact = zoho.crm.getRecordById("Contacts", patientId);
+  patientName = "Patient";
+  if(patientContact != null)
+  {
+    fn = patientContact.get("First_Name");
+    ln = patientContact.get("Last_Name");
+    if(fn == null) { fn = ""; }
+    if(ln == null) { ln = ""; }
+    fullName = (fn + " " + ln).trim();
+    if(fullName != "") { patientName = fullName; }
+  }
+
+  // Step 3: Duplicate check — skip if a pharmacy order already exists for this medication
+  existingInv = zoho.crm.searchRecords("Invoices", "(Contact_Name:equals:" + patientId + ")");
+  if(existingInv != null)
+  {
+    for each inv in existingInv
+    {
+      invSubject = inv.get("Subject");
+      if(invSubject != null && invSubject.contains(medicationName))
+      {
+        return "Skipped (already exists): " + medicationName;
+      }
+    }
+  }
+
+  // Step 4: Create Invoice (pharmacy order)
+  contactLookup = Map();
+  contactLookup.put("id", patientId);
+
+  invoiceMap = Map();
+  invoiceMap.put("Subject", "Pharmacy order - " + medicationName + " - " + patientName);
+  invoiceMap.put("Contact_Name", contactLookup);
+  invoiceMap.put("Description", medicationName + " | Duration: " + durationDays + " days | After food");
+
+  result = zoho.crm.createRecord("Invoices", invoiceMap);
+  if(result == null)
+  {
+    return "Error: Failed to create pharmacy order for " + medicationName;
+  }
+  newId = result.get("id").toString();
+  return "Pharmacy order created: " + medicationName + " for " + durationDays + " days | Record ID: " + newId;
+}
+
+
+==============================================================
+SKILL 4 — Book_Follow_Up_Appointment
+Create at: Setup → Developer Space → Functions → New Function
+Function type: Zia Agent Skill
+==============================================================
+
+string skill.Book_Follow_Up_Appointment(string consultationId, string appointmentDate, string slotTime)
+{
+  // Step 1: Get patient + doctor from Consultation (Deals) record
+  consultation = zoho.crm.getRecordById("Deals", consultationId);
+  if(consultation == null)
+  {
+    return "Error: Consultation not found for ID " + consultationId;
+  }
+  patientMap = consultation.get("Contact_Name");
+  if(patientMap == null)
+  {
+    return "Error: No patient linked to consultation " + consultationId;
+  }
+  patientId = patientMap.get("id");
+
+  // Step 2: Extract start time from "10:00 AM - 10:30 AM"
+  startTime = slotTime;
+  if(slotTime.contains(" - "))
+  {
+    startTime = slotTime.subString(0, slotTime.indexOf(" - "));
+  }
+
+  // Step 3: Duplicate check — skip if an appointment already exists for this patient on that date
+  existingAppts = zoho.crm.searchRecords("Appointment_slots", "(Patient:equals:" + patientId + ")");
+  if(existingAppts != null)
+  {
+    for each appt in existingAppts
+    {
+      apptName = appt.get("Name");
+      if(apptName != null && apptName.contains(appointmentDate))
+      {
+        return "Skipped (already exists): appointment on " + appointmentDate;
+      }
+    }
+  }
+
+  // Step 4: Create Appointment_slots record
+  patientLookup = Map();
+  patientLookup.put("id", patientId);
+
+  apptMap = Map();
+  apptMap.put("Name", "Follow-up - " + appointmentDate + " " + startTime);
+  apptMap.put("Patient", patientLookup);
+  apptMap.put("Appointment_status", "Scheduled");
+  apptMap.put("Cost", 900);
+  apptMap.put("Appointment_Date", appointmentDate);
+  apptMap.put("Appointment_Time", startTime);
+  apptMap.put("Source", "Via Agent");
+
+  // Carry over doctor from consultation if set
+  doctorList = consultation.get("Doctor_name");
+  if(doctorList != null)
+  {
+    apptMap.put("Doctor_name", doctorList);
+  }
+
+  result = zoho.crm.createRecord("Appointment_slots", apptMap);
+  if(result == null)
+  {
+    return "Error: Failed to book appointment for " + appointmentDate;
+  }
+  newId = result.get("id").toString();
+  return "Appointment booked: " + appointmentDate + " at " + startTime + " | Cost: Rs.900 | Record ID: " + newId;
+}
+
+
+==============================================================
+ZIA AGENT CONFIGURATION
+==============================================================
+
+Agent Name   : ZylkerFit Prescription Agent
+Module       : Consultations (Deals)
+Trigger      : Manual — doctor opens agent chat, uploads prescription PDF
+
+HOW IT WORKS
+------------
+The doctor opens the Zia Agent chat panel inside the Consultation record.
+They upload the prescription PDF directly in the chat.
+The agent reads the PDF (LLM handles text extraction natively — no OCR setup needed),
+extracts clinical data, and calls the 4 Skills to create records in CRM.
+The consultationId is the record the doctor is currently on — the agent knows it
+from context. It does NOT need to be written in the prescription.
+
+SETUP STEPS
+-----------
+1. Setup → Zia → Agents → New Agent
+2. Module: Deals (Consultations)
+3. Trigger: Manual (chat-initiated, not field update)
+4. Paste the System Prompt below
+5. Add Skills: link all 4 functions created in Developer Space
+6. Save and enable
+
+--- SYSTEM PROMPT (paste into Zia Agent config) ---
+
+You are ZylkerFit's medical records assistant. A doctor will upload a prescription PDF
+in this chat. Your job is to read it, extract the clinical data, and create records in
+CRM by calling the provided skills.
+
+The consultationId for all skill calls is the ID of the current Deals record you are
+running on — you will receive this as context. Do not ask the doctor for it.
+
+From the prescription PDF, extract:
+  - Lab tests ordered (exact test names as printed)
+  - Radiology investigations ordered (exact service names as printed)
+  - Medications prescribed (medicine name and duration in days)
+  - Follow-up appointment date (convert to YYYY-MM-DD format)
+  - Follow-up appointment time slot (keep as "HH:MM AM - HH:MM AM")
+
+Actions to perform in order:
+1. For EACH lab test: call Add_Lab_Test_For_Patient(consultationId, testName)
+2. For EACH radiology service: call Add_Radiology_Service_For_Patient(consultationId, serviceName)
+3. For EACH medication: call Create_Pharmacy_Order_For_Patient(consultationId, medicationName, durationDays)
+4. Call Book_Follow_Up_Appointment(consultationId, appointmentDate, slotTime)
+
+IMPORTANT:
+- Use the EXACT names from the prescription for lab tests and radiology — they must
+  match catalog records in CRM. Do not paraphrase or abbreviate.
+- If a skill returns "Skipped (already exists)" that is not an error — continue.
+- After all skills complete, return a clear summary: what was created and what was skipped.
+
+--- TO TEST WITH SUNITA (POC) ---
+
+1. Open Consultation record 1321216000000593001 in CRM
+2. Open the Zia Agent chat panel
+3. Upload: ZylkerFit_Prescription_Sunita_v2.pdf
+4. The agent will read it and call skills
+   (All 4 records exist already → all 4 skills will return "Skipped" — this confirms
+   duplicate detection is working correctly)
+5. To test full creation: repeat with a new patient's consultation record
+
+
+==============================================================
+NOTES
+==============================================================
+- Appointment_Date and Appointment_Time field API names on Appointment_slots 
+  may need adjustment — verify at Setup → APIs → API Names for that module.
+- Doctor_name on Appointment_slots must be in List View for the carry-over to work.
+- The Sync_Lab_Patient and Sync_Radiology_Patient automations will fire on record 
+  creation and re-set Patient_For_CF_needs_only and cost — that is expected and harmless.
+- Compute_Bill button on Patient_Bill_Summaries can be run after agent completes 
+  to generate the Grand Total.

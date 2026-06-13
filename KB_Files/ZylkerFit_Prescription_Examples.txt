@@ -1,0 +1,134 @@
+ZYLKERFIT HOSPITALS — PRESCRIPTION NOTES FIELD EXAMPLES
+=========================================================
+These examples show how doctors write free-text prescription notes
+into the Prescription_Notes field on a Consultation record.
+
+The text is unstructured and varies in style, abbreviations, and format
+between doctors and specialties. The agent must parse any of these styles
+and extract medications, lab tests, radiology investigations, and
+follow-up appointment details.
+
+Key points:
+- Doctors may use abbreviations (T2DM, HTN, 1-0-1, OD, BD, TDS, f/u)
+- Dates may appear in various formats (7 Jul, 07/07/26, next month, 4 weeks)
+- Section headers may or may not be present
+- Lab test names may be abbreviated or spelled differently
+- Order of information may vary
+
+
+=== EXAMPLE 1: Diabetes — Minimal structure ===
+
+T2DM follow up. HbA1c above target. Increasing Metformin 500mg to twice daily.
+Add Glycomet SR 500mg at night.
+Labs: fasting sugar and HbA1c. USG abdomen.
+Review in 4 weeks.
+
+
+=== EXAMPLE 2: Diabetes — More detail, no headers ===
+
+Patient with Type 2 DM, poorly controlled. Starting Metformin 500mg 1-0-1 for
+30 days, after food. Also adding Calcium + Vitamin D3 500mg OD at bedtime.
+
+Please order HbA1c (fasting), FBS (8-10 hrs fast), and PPBS (2 hrs post meal).
+Abdominal ultrasound - full bladder please.
+
+Follow up on 7 July 2026 at 10am. Review lab reports and adjust dose.
+
+
+=== EXAMPLE 3: Cardiology — Abbreviation-heavy ===
+
+IHD, HTN. Stable.
+Rx: Atorvastatin 40mg OD HS, Aspirin 75mg OD AF, Ramipril 5mg OD morning,
+Metoprolol 25mg BD with food. All 90 days.
+Inv: Echo 2D, TMT (wear comfortable shoes, no caffeine 24h before).
+F/U 5 Jul 11am. Bring ECG.
+
+
+=== EXAMPLE 4: Cardiology — Prose style ===
+
+Reviewed Meena today. BP slightly elevated, lipids not at target. Continue
+Amlodipine 5mg every morning with food for 60 days. Adding Atorvastatin 20mg
+at bedtime for 60 days. Continuing Aspirin 75mg after breakfast for 60 days.
+
+Investigations needed: Lipid Profile (12 hrs fasting), Serum Electrolytes,
+RFT (no special prep). Also order 2D Echocardiography (resting) and
+TMT - comfortable footwear, avoid caffeine for 24 hours prior.
+
+Next appointment 7th July at 10:30am. Will reassess lipids and BP.
+
+
+=== EXAMPLE 5: Obstetrics — Supplements only, brief ===
+
+Early pregnancy, 8 weeks. All well.
+Folic acid 5mg every morning before food, 90 days.
+Ferrous Sulphate + Folic Acid 1 tablet at night after dinner (avoid tea/coffee
+within 1 hour), 90 days.
+Calcium + Vitamin D3 500mg morning and night with milk, 90 days.
+Come back in 4 weeks — 5th July 9:30am. Bring old scan reports.
+
+
+=== EXAMPLE 6: Obstetrics — Full first trimester workup ===
+
+12 wk OB visit. LMP 18 Mar. Fundal ht ok. BP normal.
+
+Rx: Folic Acid 5mg OD empty stomach 30d. Progesterone 200mg nocte vaginally 30d.
+Calcium + Vit D3 BD after meals 30d.
+
+Blood work: CBC, Blood Group and Rh, TSH (all fasting morning), Random Blood Sugar.
+Scans: Dating Scan (full bladder), NT Scan between 11-13 weeks.
+
+Follow up 5 July at 10am. Bring blood reports and NT scan.
+
+
+=== EXAMPLE 7: Oncology — Post-chemo review, no radiology ===
+
+Post chemo cycle 2. Tolerating reasonably well, mild nausea.
+Tamoxifen 20mg daily with food, 90 days.
+Ondansetron 8mg BD 30 min before meals as needed for nausea, 14 days.
+Dexamethasone 4mg morning with food, 7 days then taper as directed.
+
+Labs due: CEA (fasting), CBC, LFT (8h fast), RFT.
+See me again 21 June at 2pm. Please bring all LFT and CBC from previous visit.
+
+
+=== EXAMPLE 8: Oncology — With imaging ===
+
+Lakshmi - 6 month review. CA125 trending down, good response.
+Continuing Letrozole 2.5mg daily after food, 90d.
+Calcium + Vitamin D3 BD with meals 90d.
+Ondansetron 4mg as needed for nausea, 14d.
+
+Labs: CA-125, CBC, LFT (fasting).
+Imaging: Mammography (no deodorant/talc on day, inform if breastfeeding),
+CT Abdomen (4 hrs fasting, bring previous scan disc).
+
+Review 5 Jul 3pm. Must bring CECT disc and CA125 result.
+
+
+=== EXAMPLE 9: General Health Screening — Labs and scan only ===
+
+Annual health check, no active complaints.
+Fasting bloods: Lipid Profile, FBS, LFT, RFT.
+Abdominal Ultrasound - for gallstones screening, no special prep needed.
+No medications today. See me in 6 weeks or sooner if USG shows anything.
+Appointment: 18 July 9am.
+
+
+=== EXAMPLE 10: Mixed — Multiple issues, verbose style ===
+
+45 yr old male. T2DM + hyperlipidemia + mild hypertension.
+
+Medications:
+- Metformin 500mg twice a day (morning and night) with meals for 30 days
+- Atorvastatin 20mg at bedtime for 60 days
+- Amlodipine 5mg every morning with food for 60 days
+- Aspirin 75mg after breakfast daily for 60 days
+
+Please arrange the following blood tests: HbA1c, Fasting Blood Sugar,
+Lipid Profile (all require overnight fasting of at least 8 hours),
+and also Serum Electrolytes and RFT (no special fasting required for these).
+
+Radiology: Abdominal Ultrasound of the whole abdomen, full bladder preferred.
+
+Follow-up appointment: 7th August 2026 at 11:00 AM. Review all reports.
+If HbA1c above 8, will add a second oral agent.
